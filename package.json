@@ -1,0 +1,61 @@
+{
+  "name": "dsh-tokeneconomizer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TokenEconomizer for DeepSeek Harness: micro-skills, tool pruning, and a failure-loop guard, with the mechanisms running in a vendored Python runtime.",
+  "type": "module",
+  "license": "MIT",
+  "icon": "icon.svg",
+  "main": "index.js",
+  "author": "microsoft/TokenEconomizer; DSH adapter",
+  "homepage": "https://github.com/YuzhenZhou1327/dsh-tokeneconomizer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/YuzhenZhou1327/dsh-tokeneconomizer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/YuzhenZhou1327/dsh-tokeneconomizer/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "vendor",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "TESTING.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "tokeneconomizer",
+    "token",
+    "context"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

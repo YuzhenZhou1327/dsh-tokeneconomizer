@@ -1,0 +1,4 @@
+# dsh-tokeneconomizer bundle: one host entry. The Python mechanisms live under vendor/.
+- insert:
+    - id: dsh-tokeneconomizer
+      name: 'dsh-tokeneconomizer'

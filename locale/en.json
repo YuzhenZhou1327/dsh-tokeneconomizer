@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "TokenEconomizer",
+    "description": "Learns repository micro-skills, prunes tools a repository never uses, and catches repeated failure loops. The mechanisms run in a vendored Python runtime; the host half maps DeepSeek Harness events to them."
+  }
+}

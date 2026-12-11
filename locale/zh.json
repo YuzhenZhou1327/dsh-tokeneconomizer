@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "TokenEconomizer",
+    "description": "学习仓库微技能、裁掉仓库从未用过的工具，并识别反复失败的死循环。机制运行在随包附带的 Python 运行时中，主机侧负责把 DeepSeek Harness 事件映射过去。"
+  }
+}
