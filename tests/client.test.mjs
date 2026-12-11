@@ -110,6 +110,17 @@ test('the page renders every tab with a realistic snapshot', () => {
       id: 'event-1', at: new Date().toISOString(), kind: 'inject', severity: 'info',
       repo: 'demo', repoKey: 'repo-1', session: 'session-1', detail: '1 fact, 20 chars',
     }],
+    guards: [{
+      id: 'guard-1', at: new Date().toISOString(), action: 'nudge',
+      reason: 'churn+errors+repeat', toolCalls: 24, envelope: 18, edits: 12,
+      session: 'session-1', repo: 'demo', repoKey: 'repo-1', shadow: false,
+    }],
+    guardTurns: [{
+      id: 'turn-1', at: new Date().toISOString(), session: 'session-1',
+      repo: 'demo', repoKey: 'repo-1', turnKey: '7', toolCalls: 24, edits: 12,
+      nudges: 1, aborted: false, verifications: 2, resolvedProxy: true,
+      judgeTokens: 0, writerTokens: 0, shadow: false,
+    }],
     microskills: [{
       repoKey: 'repo-1', repo: 'demo', injectedAt: new Date().toISOString(), injectedChars: 20,
       facts: [{ id: 'fact-1', text: 'use pnpm', confidence: 0.9, forgotten: false }],

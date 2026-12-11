@@ -9,7 +9,7 @@ import {
   createActivity,
   handleActivityRequest,
   installActivityRoute,
-} from '../lib/activity.mjs'
+} from '../lib/activity-projection.mjs'
 
 function writeJson(path, value) {
   mkdirSync(join(path, '..'), { recursive: true })
@@ -48,6 +48,7 @@ function fixture() {
     turns: [
       { tool_calls: 2, nudges: 0, edits: 1, aborted: false },
       { tool_calls: 3, nudges: 1, edits: 0, aborted: false },
+      { tool_calls: 4, nudges: 1, edits: 12, aborted: true },
     ],
   })
   writeJson(join(state, 'repos', 'demo-1', 'dsh', 'sessions', 'sess-2.json'), {
@@ -68,7 +69,18 @@ function fixture() {
   ].join('\n'))
   writeFileSync(join(state, 'repos', 'demo-1', 'dsh', 'events.jsonl'), [
     JSON.stringify({ kind: 'inject', session_id: 'sess-1', at: 1_700_000_010, facts: 1, chars: 83 }),
-    JSON.stringify({ kind: 'turn', session_id: 'sess-1', at: 1_700_000_020, nudges: 1, tool_calls: 5 }),
+    JSON.stringify({
+      kind: 'turn', session_id: 'sess-1', at: 1_700_000_020, nudges: 1,
+      tool_calls: 24, edits: 12, aborted: true, verifications: 2, resolved_proxy: true,
+    }),
+    JSON.stringify({
+      kind: 'nudge', session_id: 'sess-1', at: 1_700_000_021,
+      reason: 'churn+errors+repeat', tool_calls: 24, envelope: 18, edits: 12,
+    }),
+    JSON.stringify({
+      kind: 'abort', session_id: 'sess-1', at: 1_700_000_022,
+      reason: 'still-stuck', tool_calls: 28, envelope: 18, edits: 14,
+    }),
   ].join('\n'))
   writeJson(join(state, 'repos', 'demo-1', 'dsh', 'mechanisms', 'envfacts_state', 'demo.json'), {
     facts: {
@@ -115,7 +127,7 @@ function response() {
   }
 }
 
-test('activity snapshot reads repos, sessions, facts, pruning and redacts the token', () => {
+test('activity snapshot reads repos, sessions, facts, pruning, guards and redacts the token', () => {
   const f = fixture()
   try {
     const activity = createActivity({
@@ -131,7 +143,17 @@ test('activity snapshot reads repos, sessions, facts, pruning and redacts the to
     assert.equal(data.summary.facts, 2)
     assert.equal(data.summary.injectedChars, 83)
     assert.equal(data.summary.prunedTools, 2)
-    assert.equal(data.summary.toolCalls, 6)
+    assert.equal(data.summary.toolCalls, 10)
+    assert.equal(data.summary.nudges, 2)
+    assert.equal(data.summary.aborts, 1)
+    assert.equal(data.guards.length, 2)
+    assert.equal(data.guards[0].action, 'abort')
+    assert.equal(data.guards[1].action, 'nudge')
+    assert.equal(data.guards[1].reason, 'churn+errors+repeat')
+    assert.equal(data.guards[1].envelope, 18)
+    assert.equal(data.guardTurns.length, 1)
+    assert.equal(data.guardTurns[0].aborted, true)
+    assert.equal(data.guardTurns[0].toolCalls, 24)
     assert.equal(data.repos[0].key, 'demo-1')
     assert.match(data.repos[0].path, /repo$/)
     assert.deepEqual(data.pruning[0].tools, ['mcp__demo__unused', 'mcp__demo__other'])
@@ -163,9 +185,12 @@ test('a repo filter narrows sessions, facts and timeline', () => {
     assert.equal(none.sessions.length, 0)
     assert.equal(none.summary.sessions, 0)
     assert.equal(none.timeline.length, 0)
+    assert.equal(none.guards.length, 0)
+    assert.equal(none.guardTurns.length, 0)
     const demo = activity.snapshot({ repo: 'demo-1' })
     assert.equal(demo.sessions.length, 2)
     assert.equal(demo.summary.facts, 2)
+    assert.equal(demo.guards.length, 2)
   } finally {
     rmSync(f.root, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 })
   }

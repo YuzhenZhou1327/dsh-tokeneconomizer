@@ -156,8 +156,10 @@ The package also ships a read-only DSH Client panel: after a page reload it appe
 deliberately a projection of recorded state, not a savings estimate:
 
 - **Overview** — session/fold/fact/prune/guard counters and a bounded activity timeline.
-- **Micro-skills** — learned facts per repository, confidence, and the last injection time. When
-  the tab is empty it explains which condition (off, no fold, gate, side-call) is likely.
+- **事实与守卫** — learned facts per repository, confidence, forgotten state, and last injection;
+  below them, every guard trigger (redirect / still-stuck notice), its reason, tool calls, turn
+  envelope, edits, session, and the recent per-turn guard decisions. Empty states explain why a
+  mechanism has not produced a record yet.
 - **Tool pruning** — the per-checkout deny lists that were actually written, plus a reminder that
   they apply at the next session start.
 - **Sessions** — plugin-recorded turns, tool calls, failures, injections, usage, and the session's

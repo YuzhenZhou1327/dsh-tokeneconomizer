@@ -17,10 +17,10 @@ real Python hook (SessionStart, UserPromptSubmit, a successful tool, a failed sh
 usage, deny-list application, and the loopback side-call endpoint including a bad token), the
 activity snapshot/route tests, and the client registration/render tests.
 
-The activity tests build a representative state tree and assert: repo/session/fact/prune
-aggregation, token redaction, repo filtering, loopback/cross-site/method rejection, the
-`limit`/`client=1` query paths, the 503 after dispose, one-route-per-process bridge behavior, and
-live event counters. The client test evaluates `client.js` with a fake module loader/React,
+The activity tests build a representative state tree and assert: repo/session/fact/prune/guard
+aggregation, guard event ordering/reasons/envelopes, token redaction, repo filtering,
+loopback/cross-site/method rejection, the `limit`/`client=1` query paths, the 503 after dispose,
+one-route-per-process bridge behavior, and live event counters. The client test evaluates `client.js` with a fake module loader/React,
 checks the exact module id and `sidebar.panellist`/`main` registrations, and renders every page tab
 with a realistic snapshot; it also asserts that exactly one tab carries the active underline while
 each of the five tabs is selected (all five tabs produce a tree without throwing).

@@ -45,7 +45,7 @@ window.__ModuleLoader__.load({
         'page.noData': '还没有活动记录',
         'page.noDataBody': '完成一个会话后，注入、裁剪、守卫和折叠记录会出现在这里。',
         'tab.overview': '概览',
-        'tab.facts': '微技能',
+        'tab.facts': '事实与守卫',
         'tab.tools': '工具裁剪',
         'tab.sessions': '会话',
         'tab.diagnostics': '诊断',
@@ -88,6 +88,29 @@ window.__ModuleLoader__.load({
         'facts.forgotten': '已遗忘',
         'facts.source': '来源',
         'facts.chars': '字符',
+        'guard.summary': '守卫概况',
+        'guard.events': '守卫触发记录',
+        'guard.turns': '回合判定',
+        'guard.empty': '还没有守卫触发记录',
+        'guard.emptyBody': '守卫只在同一个回合出现重复失败循环时触发；普通失败和跨回合失败不会计入。',
+        'guard.noTurns': '还没有回合判定记录。',
+        'guard.action.nudge': '已重定向',
+        'guard.action.abort': '仍卡住通知',
+        'guard.action.held': '排队中的判定',
+        'guard.reason': '原因',
+        'guard.toolCalls': '工具调用',
+        'guard.envelope': '回合包络',
+        'guard.edits': '编辑',
+        'guard.session': '会话',
+        'guard.turnKey': '回合',
+        'guard.nudges': '重定向',
+        'guard.aborts': '仍卡住',
+        'guard.verifications': '验证',
+        'guard.resolved': '已解决',
+        'guard.shadow': 'shadow 只记录',
+        'guard.count': '条',
+        'guard.how': '触发条件',
+        'guard.howBody': '默认：单回合至少 20 次工具调用、至少 6 次错误，并且有重复失败或编辑打转。第一次只重定向；重定向后仍卡住只发通知，不强制停止。',
         'tools.empty': '还没有工具被裁剪',
         'tools.emptyBody': '工具裁剪默认是 auto：仓库需要积累足够的使用证据，并且有连续未使用的工具，才会写出 deny list。',
         'tools.root': '仓库路径',
@@ -167,7 +190,7 @@ window.__ModuleLoader__.load({
         'page.noData': 'No activity recorded yet',
         'page.noDataBody': 'Finish a session and its injections, pruning, guard, and fold records will appear here.',
         'tab.overview': 'Overview',
-        'tab.facts': 'Micro-skills',
+        'tab.facts': 'Facts & guard',
         'tab.tools': 'Tool pruning',
         'tab.sessions': 'Sessions',
         'tab.diagnostics': 'Diagnostics',
@@ -210,6 +233,29 @@ window.__ModuleLoader__.load({
         'facts.forgotten': 'forgotten',
         'facts.source': 'Source',
         'facts.chars': 'chars',
+        'guard.summary': 'Guard overview',
+        'guard.events': 'Guard triggers',
+        'guard.turns': 'Turn decisions',
+        'guard.empty': 'No guard triggers yet',
+        'guard.emptyBody': 'The guard fires only for a repeated failure loop inside one turn; ordinary or cross-turn failures do not count.',
+        'guard.noTurns': 'No turn decisions recorded yet.',
+        'guard.action.nudge': 'Redirected',
+        'guard.action.abort': 'Still-stuck notice',
+        'guard.action.held': 'Queued decision',
+        'guard.reason': 'Reason',
+        'guard.toolCalls': 'Tool calls',
+        'guard.envelope': 'Turn envelope',
+        'guard.edits': 'Edits',
+        'guard.session': 'Session',
+        'guard.turnKey': 'Turn',
+        'guard.nudges': 'Redirects',
+        'guard.aborts': 'Still stuck',
+        'guard.verifications': 'Verifications',
+        'guard.resolved': 'Resolved',
+        'guard.shadow': 'shadow, recorded only',
+        'guard.count': 'rows',
+        'guard.how': 'Trigger conditions',
+        'guard.howBody': 'Default: at least 20 tool calls and 6 errors in one turn, with repeated failures or edit churn. The first hit only redirects; a later still-stuck hit sends a notice, never a forced stop.',
         'tools.empty': 'No tools pruned yet',
         'tools.emptyBody': 'Tool pruning defaults to auto: a repository needs enough usage evidence and consistently unused tools before a deny list is written.',
         'tools.root': 'Repository path',
@@ -701,6 +747,7 @@ window.__ModuleLoader__.load({
       const config = data?.plugin?.config || {}
       const summary = data?.summary || {}
       const health = data?.health || {}
+      let factCards
       if (!groups.length) {
         const reasons = []
         if (String(config.microskills).toLowerCase() === 'off') reasons.push(tt('facts.disabled'))
@@ -711,15 +758,15 @@ window.__ModuleLoader__.load({
         } else {
           reasons.push(tt('facts.gate'))
         }
-        return h('div', null,
-          h(Card, { title: tt('tab.facts') },
+        factCards = [
+          h(Card, { key: 'facts-empty', title: tt('tab.facts') },
             h(Empty, { title: tt('facts.empty'), body: tt('facts.emptyBody') })),
-          h(Card, { title: tt('facts.reason') },
+          h(Card, { key: 'facts-reasons', title: tt('facts.reason') },
             h('ul', { style: { margin: 0, paddingLeft: 18 } },
-              reasons.map((reason, index) => h('li', { key: index, style: { margin: '3px 0' } }, reason)))))
-      }
-      return h('div', null,
-        groups.map(group => h(Card, {
+              reasons.map((reason, index) => h('li', { key: index, style: { margin: '3px 0' } }, reason)))),
+        ]
+      } else {
+        factCards = groups.map(group => h(Card, {
           key: group.repoKey || group.repo,
           title: group.repo || group.repoKey,
           hint: `${group.facts.length} ${tt('common.facts')} · ${group.injectedChars || 0} ${tt('facts.chars')}`,
@@ -741,7 +788,82 @@ window.__ModuleLoader__.load({
               ? h('div', { style: S.rowDetail },
                   `${tt('facts.injectedAt')}: ${fmtTime(group.injectedAt)}`)
               : null))))))
-      )
+      }
+      return h('div', null, factCards, h(GuardDetails, { data }))
+    }
+
+    function guardActionLabel(action) {
+      if (action === 'abort') return tt('guard.action.abort')
+      if (action === 'held') return tt('guard.action.held')
+      return tt('guard.action.nudge')
+    }
+
+    function GuardDetails({ data }) {
+      const events = (data?.guards || []).slice(0, 40)
+      const turns = (data?.guardTurns || []).slice(0, 30)
+      const summary = data?.summary || {}
+
+      const eventRows = events.map((event, index) => h('div', {
+        key: event.id || index,
+        style: { ...S.row, ...(index === events.length - 1 ? S.rowLast : null) },
+      },
+      h('div', { style: S.rowBody },
+        h('div', { style: S.rowTitle }, `${guardActionLabel(event.action)} · ${fmtTime(event.at)}`),
+        h('div', { style: { ...S.rowDetail, whiteSpace: 'normal' } },
+          `${tt('guard.reason')}: ${event.reason || tt('common.none')}`),
+        h('div', { style: S.rowDetail },
+          `${tt('guard.toolCalls')} ${event.toolCalls} · ${tt('guard.envelope')} `
+          + `${event.envelope ?? tt('common.none')} · ${tt('guard.edits')} ${event.edits}`),
+        h('div', { style: S.rowDetail },
+          `${event.repo || tt('common.unknown')} · ${event.session || tt('common.none')}`))))
+
+      const turnRows = turns.map((turn, index) => h('div', {
+        key: turn.id || index,
+        style: { ...S.row, ...(index === turns.length - 1 ? S.rowLast : null) },
+      },
+      h('div', { style: S.rowBody },
+        h('div', { style: S.rowTitle },
+          `${tt('guard.turnKey')} ${turn.turnKey || '—'} · ${turn.toolCalls} ${tt('guard.toolCalls')}`
+          + ` · ${turn.edits} ${tt('guard.edits')}`),
+        h('div', { style: S.rowDetail },
+          `${tt('guard.nudges')} ${turn.nudges} · ${tt('guard.aborts')} ${turn.aborted ? 1 : 0}`
+          + ` · ${tt('guard.verifications')} ${turn.verifications}`),
+        h('div', { style: S.rowDetail },
+          `${fmtTime(turn.at)} · ${tt('guard.resolved')}: ${turn.resolvedProxy ? '✓' : '—'}`
+          + `${turn.shadow ? ` · ${tt('guard.shadow')}` : ''}`))))
+
+      return h('div', null,
+        h(Card, {
+          key: 'guard-summary',
+          title: tt('guard.summary'),
+          hint: `${tt('guard.nudges')} ${summary.nudges || 0} · ${tt('guard.aborts')} ${summary.aborts || 0}`,
+        },
+        h('div', { style: S.rows },
+          h('div', { style: { ...S.row, ...S.rowLast } },
+            h('div', { style: S.rowBody },
+              h('div', { style: S.rowTitle },
+                `${tt('guard.nudges')} ${summary.nudges || 0} · ${tt('guard.aborts')} ${summary.aborts || 0}`),
+              h('div', { style: S.rowDetail },
+                `${summary.guardTurns || turns.length} ${tt('guard.turns')} · ${tt('guard.count')}`)))))
+        ,
+        h(Card, {
+          key: 'guard-events',
+          title: tt('guard.events'),
+          hint: `${data?.guards?.length || 0} ${tt('guard.count')}`,
+        },
+        events.length
+          ? h('div', { style: S.rows }, eventRows)
+          : h(Empty, { title: tt('guard.empty'), body: tt('guard.emptyBody') })),
+        h(Card, {
+          key: 'guard-turns',
+          title: tt('guard.turns'),
+          hint: `${data?.guardTurns?.length || 0} ${tt('guard.count')}`,
+        },
+        turns.length
+          ? h('div', { style: S.rows }, turnRows)
+          : h(Empty, { title: tt('guard.noTurns'), body: tt('guard.emptyBody') })),
+        h(Card, { key: 'guard-how', title: tt('guard.how') },
+          h('p', { style: S.note }, tt('guard.howBody'))))
     }
 
     function Tools({ data }) {

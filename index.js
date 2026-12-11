@@ -21,7 +21,7 @@ import { randomUUID } from 'node:crypto'
 import { appendFileSync, chmodSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
-import { createActivity, installActivityRoute } from './lib/activity.mjs'
+import { createActivity, installActivityRoute } from './lib/activity-projection.mjs'
 import { createHookRunner } from './lib/hook.mjs'
 import {
   additionalContextOf,
