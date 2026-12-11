@@ -99,6 +99,10 @@ test('the page renders every tab with a realistic snapshot', () => {
       usage: { input: 10, cacheRead: 20, cacheCreation: 0, output: 5, effective: 35, overhead: 0 },
     },
     repos: [{ key: 'repo-1', label: 'demo', remote: '', path: 'C:\\demo' }],
+    availableRepos: [
+      { key: 'repo-1', label: 'demo' },
+      { key: 'repo-2', label: 'other' },
+    ],
     sessions: [{
       id: 'session-1', shortId: 'session-1', repoKey: 'repo-1', repo: 'demo',
       cwd: 'C:\\demo', startedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
@@ -201,6 +205,20 @@ test('the page renders every tab with a realistic snapshot', () => {
     return out
   }
 
+  function collectType(node, type, out = [], seen = new Set()) {
+    if (!node || typeof node !== 'object') return out
+    if (seen.has(node)) return out
+    seen.add(node)
+    if (Array.isArray(node)) {
+      for (const item of node) collectType(item, type, out, seen)
+      return out
+    }
+    if (node.type === type) out.push(node)
+    collectType(node.children, type, out, seen)
+    if (node.props?.children) collectType(node.props.children, type, out, seen)
+    return out
+  }
+
   for (const next of ['overview', 'facts', 'tools', 'sessions', 'diagnostics']) {
     tab = next
     hookIndex = 0
@@ -214,6 +232,11 @@ test('the page renders every tab with a realistic snapshot', () => {
       1,
       `exactly one tab is highlighted while ${next} is active`,
     )
+    if (next === 'overview') {
+      const repoValues = collectType(tree, 'option').map(option => option.props?.value)
+      assert.deepEqual(repoValues, ['', 'repo-1', 'repo-2'],
+        'the repository select keeps every available checkout')
+    }
   }
 
   // An injected fact can outlive the mechanism state that held its text; the empty

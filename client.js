@@ -1027,6 +1027,10 @@ window.__ModuleLoader__.load({
       const [repo, setRepo] = useState('')
       const [expanded, setExpanded] = useState(null)
       const abortRef = useRef(null)
+      // Keep the full repository list while the API response is filtered down to
+      // the selected checkout. Without this, selecting one repo removes every
+      // other option from the dropdown and the user cannot switch again.
+      const repoCacheRef = useRef([])
 
       const load = useCallback(async () => {
         abortRef.current?.abort()
@@ -1052,6 +1056,16 @@ window.__ModuleLoader__.load({
           }
           const body = await response.json()
           if (!body || body.ok !== true) throw new Error(body?.error || 'invalid activity response')
+          const choices = body.availableRepos || body.repos || []
+          if (!repo) {
+            repoCacheRef.current = choices
+          } else {
+            const byKey = new Map(repoCacheRef.current.map(item => [item.key, item]))
+            for (const item of choices) {
+              if (item?.key) byKey.set(item.key, item)
+            }
+            repoCacheRef.current = [...byKey.values()]
+          }
           setData(body)
           setError(null)
         } catch (cause) {
@@ -1079,7 +1093,9 @@ window.__ModuleLoader__.load({
         }
       }, [load])
 
-      const repos = data?.repos || []
+      const repos = data?.availableRepos
+        || (repoCacheRef.current.length ? repoCacheRef.current : data?.repos)
+        || []
       const repoOptions = useMemo(() => {
         const seen = new Set()
         const out = []

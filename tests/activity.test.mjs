@@ -155,6 +155,8 @@ test('activity snapshot reads repos, sessions, facts, pruning, guards and redact
     assert.equal(data.guardTurns[0].aborted, true)
     assert.equal(data.guardTurns[0].toolCalls, 24)
     assert.equal(data.repos[0].key, 'demo-1')
+    assert.equal(data.availableRepos.length, 1)
+    assert.equal(data.availableRepos[0].key, 'demo-1')
     assert.match(data.repos[0].path, /repo$/)
     assert.deepEqual(data.pruning[0].tools, ['mcp__demo__unused', 'mcp__demo__other'])
     assert.equal(data.microskills[0].repo, 'demo')
@@ -185,6 +187,11 @@ test('a repo filter narrows sessions, facts and timeline', () => {
     assert.equal(none.sessions.length, 0)
     assert.equal(none.summary.sessions, 0)
     assert.equal(none.timeline.length, 0)
+    assert.equal(none.repos.length, 0)
+    // The choice list must survive a filter, otherwise the select loses every
+    // other repository as soon as one is chosen.
+    assert.equal(none.availableRepos.length, 1)
+    assert.equal(none.availableRepos[0].key, 'demo-1')
     assert.equal(none.guards.length, 0)
     assert.equal(none.guardTurns.length, 0)
     const demo = activity.snapshot({ repo: 'demo-1' })

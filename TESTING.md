@@ -18,9 +18,10 @@ usage, deny-list application, and the loopback side-call endpoint including a ba
 activity snapshot/route tests, and the client registration/render tests.
 
 The activity tests build a representative state tree and assert: repo/session/fact/prune/guard
-aggregation, guard event ordering/reasons/envelopes, token redaction, repo filtering,
-loopback/cross-site/method rejection, the `limit`/`client=1` query paths, the 503 after dispose,
-one-route-per-process bridge behavior, and live event counters. The client test evaluates `client.js` with a fake module loader/React,
+aggregation, guard event ordering/reasons/envelopes, token redaction, repo filtering, the stable
+`availableRepos` choice list, loopback/cross-site/method rejection, the `limit`/`client=1` query
+paths, the 503 after dispose, one-route-per-process bridge behavior, and live event counters. The
+client render test also checks that the repository select keeps every available checkout. The client test evaluates `client.js` with a fake module loader/React,
 checks the exact module id and `sidebar.panellist`/`main` registrations, and renders every page tab
 with a realistic snapshot; it also asserts that exactly one tab carries the active underline while
 each of the five tabs is selected (all five tabs produce a tree without throwing).
